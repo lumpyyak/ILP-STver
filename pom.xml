@@ -20,6 +20,8 @@
     <properties>
         <java.version>21</java.version>
         <aws.sdk.version>2.29.52</aws.sdk.version>
+        <!-- Empty default so @{argLine} below still resolves if JaCoCo is skipped. -->
+        <argLine/>
     </properties>
 
     <dependencyManagement>
@@ -74,8 +76,72 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- Allow Mockito/ByteBuddy to run on newer JDKs not yet on its known list. -->
-                    <argLine>-Dnet.bytebuddy.experimental=true -XX:+EnableDynamicAgentLoading</argLine>
+                    <!-- @{argLine} keeps JaCoCo's agent; the flags let Mockito/ByteBuddy run on newer JDKs. -->
+                    <argLine>@{argLine} -Dnet.bytebuddy.experimental=true -XX:+EnableDynamicAgentLoading</argLine>
+                </configuration>
+            </plugin>
+
+            <!-- Structural coverage: ./mvnw clean verify, report in target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.13</version>
+                <configuration>
+                    <excludes>
+                        <!-- no logic to test: records, wiring, the main class -->
+                        <exclude>de/campusshop/dispatch/dto/**</exclude>
+                        <exclude>de/campusshop/dispatch/config/**</exclude>
+                        <exclude>de/campusshop/dispatch/DispatchApplication.class</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals><goal>prepare-agent</goal></goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>verify</phase>
+                        <goals><goal>report</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Mutation testing: ./mvnw test-compile org.pitest:pitest-maven:mutationCoverage,
+                 report in target/pit-reports/index.html -->
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>1.22.0</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>1.2.3</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>de.campusshop.dispatch.service.*</param>
+                        <param>de.campusshop.dispatch.mapper.*</param>
+                        <param>de.campusshop.dispatch.client.*</param>
+                    </targetClasses>
+                    <targetTests>
+                        <param>de.campusshop.dispatch.*Test</param>
+                    </targetTests>
+                    <excludedTestClasses>
+                        <!-- starts the whole Spring context per mutant: far too slow -->
+                        <param>de.campusshop.dispatch.controller.ShipmentApiIntegrationTest</param>
+                    </excludedTestClasses>
+                    <jvmArgs>
+                        <value>-Dnet.bytebuddy.experimental=true</value>
+                        <value>-XX:+EnableDynamicAgentLoading</value>
+                    </jvmArgs>
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
+                    <timestampedReports>false</timestampedReports>
                 </configuration>
             </plugin>
         </plugins>
