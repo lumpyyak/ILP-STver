@@ -34,5 +34,10 @@ class SimulationTariffClientTest {
         assertThat(client.findTariff("TRF-500")).isPresent();
     }
 
+    @Test
+    void hugeTariffNumberIsUnknownNotACrash() {          // TC5.7
+        assertThat(client.findTariff("TRF-99999999999")).isEmpty();
+    }
+
 
 }
