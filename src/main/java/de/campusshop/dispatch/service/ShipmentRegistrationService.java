@@ -25,6 +25,8 @@ import de.campusshop.dispatch.model.Tariff;
 import java.math.BigDecimal;
 import java.util.Objects;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Registers a validated manifest. Dependencies are wired for you through constructor injection.
  *
@@ -44,6 +46,9 @@ public class ShipmentRegistrationService {
     private final ManifestMapper mapper;
     private final Clock clock;
 
+    /** One lock per manifest number, so identical manifests are registered one at a time (R12). */
+    private final ConcurrentHashMap<String, Object> manifestLocks = new ConcurrentHashMap<>();
+
     public ShipmentRegistrationService(ShipmentRepository shipments, ManifestArchive archive, TariffClient tariffClient,
                                        ChargeCalculator calculator, ManifestMapper mapper, Clock clock) {
         this.shipments = shipments;
@@ -59,11 +64,21 @@ public class ShipmentRegistrationService {
      * @param rawManifest the request body exactly as received; this is what goes to S3
      */
     public ShipmentRecord register(DispatchManifest manifest, byte[] rawManifest) {
+        Object lock = manifestLocks.computeIfAbsent(manifest.manifestNo(), no -> new Object());
+        synchronized (lock) {
+            return registerUnlocked(manifest, rawManifest);
+        }
+    }
+
+
+
+    public ShipmentRecord registerUnlocked(DispatchManifest manifest, byte[] rawManifest) {
         String manifestNo = manifest.manifestNo();
         String carrierId = manifest.carrier().carrierId();
 
         // 1. Duplicate check: before anything is written
         if (shipments.manifestExists(manifestNo)) {
+            log.info("Rejected duplicate manifest {} from carrier {}", manifestNo, carrierId);
             throw new DuplicateManifestException(manifestNo);
         }
 
