@@ -27,4 +27,12 @@ class SimulationTariffClientTest {
         assertThat(client.findTariff("TRF-501")).isEmpty();
         assertThat(client.findTariff("PKG-1")).isEmpty();
     }
+
+    @Test
+    void codesOnTheCatalogBoundariesAreKnown() {      // boundary values: first and last valid code
+        assertThat(client.findTariff("TRF-1")).isPresent();
+        assertThat(client.findTariff("TRF-500")).isPresent();
+    }
+
+
 }

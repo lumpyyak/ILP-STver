@@ -21,6 +21,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -43,7 +46,7 @@ import static org.mockito.Mockito.*;
  * tariff client. Cover the success path, the UNRATED path, the duplicate path and the clean-up when
  * the DynamoDB write fails. The mocks are wired for you below.
  */
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class ShipmentRegistrationServiceTest {
 
     @Mock
@@ -153,4 +156,31 @@ class ShipmentRegistrationServiceTest {
         verify(archive).remove(key.getValue());
 
     }
+
+    @Test
+    void unratedParcelIsLoggedWithItsNumberAndCode(CapturedOutput output) {   // R17 log assertion
+        when(tariffClient.findTariff("TRF-1")).thenReturn(Optional.of(TRF_1));
+        when(tariffClient.findTariff("TRF-999")).thenReturn(Optional.empty());
+
+        service.register(manifest(parcel("TRF-1", "2.5"), parcel("TRF-999", "1.0")), RAW);
+
+        assertThat(output)
+                .contains("parcel 2 is UNRATED (tariff code TRF-999)")
+                .doesNotContain("parcel 1 is UNRATED");
+    }
+
+    @Test
+    void cleanupFailureIsAttachedToTheOriginalError() {                       // TC10.2
+        when(tariffClient.findTariff("TRF-1")).thenReturn(Optional.of(TRF_1));
+        RuntimeException dynamoDown = new RuntimeException("DynamoDB unavailable");
+        RuntimeException s3Down = new RuntimeException("S3 unavailable");
+        doThrow(dynamoDown).when(shipments).put(any());
+        doThrow(s3Down).when(archive).remove(anyString());
+
+        assertThatThrownBy(() -> service.register(manifest(parcel("TRF-1", "2.5")), RAW))
+                .isSameAs(dynamoDown)
+                .satisfies(e -> assertThat(e.getSuppressed()).containsExactly(s3Down));
+    }
+
+
 }

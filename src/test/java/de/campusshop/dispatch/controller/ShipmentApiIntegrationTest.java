@@ -20,6 +20,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 /**
  * Drives the whole API in-process with the {@code inmemory} profile (in-memory S3 and DynamoDB
@@ -117,4 +118,37 @@ class ShipmentApiIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errorCode").value("DUPLICATE_MANIFEST"));
     }
+
+    @Test
+    void requestsSpringRejectsStillGetAProblemReport() throws Exception {   // TC-REG.6, R11
+        // wrong HTTP method: the endpoint only accepts POST -> 405
+        mvc.perform(put("/dispatch/manifests").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.errorCode").value("REQUEST_REJECTED"))
+                .andExpect(jsonPath("$.path").value("/dispatch/manifests"))
+                .andExpect(jsonPath("$.trace").doesNotExist());          // no stack trace leaked
+
+        // wrong content type: the endpoint only accepts JSON -> 415
+        mvc.perform(post("/dispatch/manifests").contentType(MediaType.TEXT_PLAIN).content("hello"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.errorCode").value("REQUEST_REJECTED"));
+
+        // unknown path -> 404
+        mvc.perform(get("/no-such-endpoint"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.errorCode").value("REQUEST_REJECTED"))
+                .andExpect(jsonPath("$.path").value("/no-such-endpoint"));
+    }
+
+    @Test
+    void wrongTypeFieldIsAValidationFailure() throws Exception {            // TC2.4 at API level
+        String json = """
+                { "manifestNo": "%s", "carrier": %s, "dispatchDate": "20-11-2026", "parcels": %s }
+                """.formatted(java.util.UUID.randomUUID().toString(), GOOD_CARRIER, TWO_PARCELS);
+
+        postManifest(json)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"));
+    }
+
 }
