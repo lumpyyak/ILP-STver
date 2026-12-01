@@ -56,10 +56,16 @@ public class ShipmentQueryService {
 
     public void delete(String shipmentRef) {
         ShipmentItem item = loadItem(shipmentRef);
+        // Remove the archive first: if that fails, the shipment is still indexed and the delete can be retried.
+        try {
+            archive.remove(item.manifestKey());
+        } catch (RuntimeException e) {
+            log.warn("Could not remove archived manifest {} for shipment {}; shipment kept so the delete can be retried",
+                    item.manifestKey(), shipmentRef, e);
+            throw e;
+        }
         shipments.remove(shipmentRef);
-        archive.remove(item.manifestKey());
         log.info("Deleted shipment {} and archived manifest {}", shipmentRef, item.manifestKey());
-
     }
 
     /** The stored item, or 404. */
