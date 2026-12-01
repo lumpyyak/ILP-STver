@@ -125,6 +125,7 @@
                         <param>de.campusshop.dispatch.service.*</param>
                         <param>de.campusshop.dispatch.mapper.*</param>
                         <param>de.campusshop.dispatch.client.*</param>
+                        <param>de.campusshop.dispatch.repository.*</param>
                     </targetClasses>
                     <targetTests>
                         <param>de.campusshop.dispatch.*Test</param>
