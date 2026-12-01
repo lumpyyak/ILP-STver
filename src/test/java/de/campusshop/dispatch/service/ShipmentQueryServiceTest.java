@@ -28,10 +28,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import static org.mockito.Mockito.doThrow;
+
 /**
  * Unit tests for {@link ShipmentQueryService} with mocked repository and archive (R7, R8).
  */
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class ShipmentQueryServiceTest {
 
     @Mock
@@ -131,5 +135,18 @@ class ShipmentQueryServiceTest {
                 .isInstanceOf(ShipmentNotFoundException.class);
         verify(shipments, never()).remove(anyString());
         verifyNoInteractions(archive);
+    }
+
+    @Test
+    void failedArchiveRemovalLeavesTheShipmentInPlace(CapturedOutput output) {
+        when(shipments.get("ref-1")).thenReturn(Optional.of(ITEM));
+        RuntimeException s3Down = new RuntimeException("S3 unavailable");
+        doThrow(s3Down).when(archive).remove(ITEM.manifestKey());
+
+        assertThatThrownBy(() -> service.delete("ref-1")).isSameAs(s3Down);
+
+        verify(shipments, never()).remove(anyString());
+        assertThat(output).contains("Could not remove archived manifest " + ITEM.manifestKey()
+                + " for shipment ref-1");
     }
 }
