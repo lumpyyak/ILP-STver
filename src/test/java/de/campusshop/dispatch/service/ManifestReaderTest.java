@@ -97,4 +97,28 @@ class ManifestReaderTest {
                                 v -> assertThat(v).startsWith("carrier.contactEmail:"),
                                 v -> assertThat(v).startsWith("manifestNo:")));
     }
+
+    private void assertCarrierIdRejected(String carrierId) {
+        String carrier = "{ \"carrierId\": \"" + carrierId + "\", \"contactEmail\": \"ops@campus-couriers.example\" }";
+
+        assertThatThrownBy(() -> reader.read(json("M-1", carrier, "2026-11-20", TWO_PARCELS)))
+                .isInstanceOfSatisfying(ManifestValidationException.class, e ->
+                        assertThat(e.violations()).anySatisfy(v -> assertThat(v).startsWith("carrier.carrierId:")));
+    }
+
+    @Test
+    void pathTraversalCarrierIdIsRejected() {          // TC15.1
+        assertCarrierIdRejected("../evil");
+    }
+
+    @Test
+    void carrierIdWithSlashIsRejected() {              // TC15.2
+        assertCarrierIdRejected("a/b");
+    }
+
+    @Test
+    void carrierIdWithControlCharacterIsRejected() {   // TC15.3
+        assertCarrierIdRejected("carrier\\u0001id");   // JSON escape -> real control character after parsing
+    }
+
 }

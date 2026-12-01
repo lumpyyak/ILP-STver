@@ -72,5 +72,18 @@ class RestTariffClientTest {
         assertThat(client.findTariff("TRF-1")).isEmpty();
         server.verify();
     }
+
+    @Test
+    void incompleteTariffIsTreatedAsUnknown() {          // TC5.4: 200 OK but baseFee missing
+        server.expect(requestTo(BASE_URL + "/tariffs/TRF-1"))
+                .andRespond(withSuccess("""
+                        {"tariffCode":"TRF-1","serviceName":"Standard",
+                         "pricePerKg":1.2,"fuelSurchargeRate":0.1,"transitDays":2}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findTariff("TRF-1")).isEmpty();
+        server.verify();
+    }
+
 }
 
