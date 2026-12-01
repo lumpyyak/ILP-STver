@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
 @ConditionalOnProperty(name = "tariff-service.mode", havingValue = "simulation")
 public class SimulationTariffClient implements TariffClient {
 
-    private static final Pattern CODE = Pattern.compile("TRF-(\\d+)");
+    private static final Pattern CODE = Pattern.compile("TRF-(\\d{1,9})");   // 9 digits always fit in an int
 
     private static final String[] NAMES = {"Economy", "Standard", "Express", "Freight"};
     private static final String[] BASE_FEES = {"3.00", "4.50", "6.00", "12.00"};
