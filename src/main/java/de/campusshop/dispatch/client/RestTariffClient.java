@@ -45,7 +45,9 @@ public class RestTariffClient implements TariffClient {
                     .uri("/tariffs/{code}", tariffCode)
                     .retrieve()
                     .body(TariffResponse.class);
-            return Optional.ofNullable(response).map(mapper::toTariff);
+            return Optional.ofNullable(response)
+                    .filter(r -> isComplete(r, tariffCode))
+                    .map(mapper::toTariff);
         } catch (RestClientException e) {
             // Covers 4xx (HttpClientErrorException), 5xx (HttpServerErrorException),
             // timeouts / connection refused (ResourceAccessException) and bad JSON.
@@ -53,4 +55,17 @@ public class RestTariffClient implements TariffClient {
             return Optional.empty();
         }
     }
+
+    /** A tariff without all three price fields can't be used to price a parcel. */
+    private static boolean isComplete(TariffResponse response, String tariffCode) {
+        boolean complete = response.baseFee() != null
+                && response.pricePerKg() != null
+                && response.fuelSurchargeRate() != null;
+        if (!complete) {
+            log.warn("Tariff {} is missing price fields; treating it as unknown", tariffCode);
+        }
+        return complete;
+    }
+
+
 }
