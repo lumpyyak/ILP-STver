@@ -1,0 +1,143 @@
+Surefire results, v3 final run (./mvnw clean verify, 2 Dec 2026 16:49)
+Source: target/surefire-reports/TEST-*.xml
+67 test methods; TC12.1 (sameManifestSentTwentyTimesAtOnceIsRegisteredOnce) is a @RepeatedTest(50), so Maven reports 116 tests.
+
+de.campusshop.dispatch.client.RestTariffClientTest  tests=6 failures=0 errors=0 skipped=0 time=0.1s
+    PASS    0.070s  incompleteTariffIsTreatedAsUnknown
+    PASS    0.006s  returnsTariffOn200
+    PASS    0.006s  tariffWithoutFuelSurchargeIsTreatedAsUnknown
+    PASS    0.003s  tariffWithoutPricePerKgIsTreatedAsUnknown
+    PASS    0.007s  returnsEmptyOn404
+    PASS    0.002s  returnsEmptyOn500
+
+de.campusshop.dispatch.client.SimulationTariffClientTest  tests=4 failures=0 errors=0 skipped=0 time=0.004s
+    PASS    0.000s  codesOnTheCatalogBoundariesAreKnown
+    PASS    0.000s  hugeTariffNumberIsUnknownNotACrash
+    PASS    0.000s  codesOutsideTheCatalogAreUnknown
+    PASS    0.000s  matchesTheReferenceCatalog
+
+de.campusshop.dispatch.controller.ShipmentApiIntegrationTest  tests=6 failures=0 errors=0 skipped=0 time=2.26s
+    PASS    0.240s  invalidManifestsAreRejected
+    PASS    0.005s  wrongTypeFieldIsAValidationFailure
+    PASS    0.038s  registerReadListAndDelete
+    PASS    0.012s  requestsSpringRejectsStillGetAProblemReport
+    PASS    0.013s  duplicateManifestIsAConflict
+    PASS    0.021s  healthIsUp
+
+de.campusshop.dispatch.mapper.ManifestMapperTest  tests=5 failures=0 errors=0 skipped=0 time=0.046s
+    PASS    0.004s  unratedParcelKeepsItsIdentityButHasNoTariffFields
+    PASS    0.004s  recordCopiesTheItemAndKeepsParcelOrder
+    PASS    0.035s  summaryHasExactlyTheStoredAttributes
+    PASS    0.001s  mapsTheExternalTariffJsonToTheInternalModel
+    PASS    0.000s  ratedParcelCarriesTheTariffFields
+
+de.campusshop.dispatch.repository.DynamoShipmentRepositoryTest  tests=8 failures=0 errors=0 skipped=0 time=0.285s
+    PASS    0.218s  getMapsTheStoredItemBack
+    PASS    0.006s  putWritesEveryAttributeWithTheRightType
+    PASS    0.002s  getReturnsEmptyWhenThereIsNoItem
+    PASS    0.008s  unknownManifestIsNotADuplicate
+    PASS    0.020s  listByCarrierQueriesTheCarrierIndexOldestFirstAndFollowsPages
+    PASS    0.004s  removeDeletesByPartitionKey
+    PASS    0.002s  duplicateCheckQueriesTheManifestIndex
+    PASS    0.002s  totalChargeIsNeverWrittenInScientificNotation
+
+de.campusshop.dispatch.repository.S3ManifestArchiveTest  tests=4 failures=0 errors=0 skipped=0 time=1.14s
+    PASS    1.076s  archiveStoresTheExactBytesAsJson
+    PASS    0.019s  fetchOfAMissingKeyIsEmpty
+    PASS    0.012s  removeDeletesTheObject
+    PASS    0.014s  fetchReturnsTheStoredBytes
+
+de.campusshop.dispatch.service.ChargeCalculatorTest  tests=6 failures=0 errors=0 skipped=0 time=0.047s
+    PASS    0.010s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[1]
+    PASS    0.000s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[2]
+    PASS    0.001s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[3]
+    PASS    0.000s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[4]
+    PASS    0.001s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[5]
+    PASS    0.000s  chargeFollowsTheFormulaRoundedHalfUp(String, BigDecimal, BigDecimal, BigDecimal, BigDecimal, BigDecimal)[6]
+
+de.campusshop.dispatch.service.ManifestReaderTest  tests=10 failures=0 errors=0 skipped=0 time=0.106s
+    PASS    0.015s  pathTraversalCarrierIdIsRejected
+    PASS    0.003s  wrongTypeDispatchDateIsRejected
+    PASS    0.011s  validManifestIsParsedAndUnknownFieldsIgnored
+    PASS    0.009s  negativeWeightIsRejected
+    PASS    0.008s  carrierIdWithSlashIsRejected
+    PASS    0.008s  nullParcelIsRejected
+    PASS    0.009s  severalViolationsAreAllReportedInSortedOrder
+    PASS    0.008s  blankManifestNoIsRejected
+    PASS    0.007s  tinyPositiveWeightIsAccepted
+    PASS    0.009s  carrierIdWithControlCharacterIsRejected
+
+de.campusshop.dispatch.service.RegistrationUnderLoadTest  tests=52 failures=0 errors=0 skipped=0 time=3.462s
+    PASS    2.021s  tenParcelsFinishWithinFiveSecondsWhenTheTariffServiceHangs
+    PASS    0.057s  differentManifestsSentAtOnceAreAllRegistered
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[1]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[2]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[3]
+    PASS    0.030s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[4]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[5]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[6]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[7]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[8]
+    PASS    0.024s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[9]
+    PASS    0.025s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[10]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[11]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[12]
+    PASS    0.024s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[13]
+    PASS    0.025s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[14]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[15]
+    PASS    0.030s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[16]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[17]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[18]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[19]
+    PASS    0.038s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[20]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[21]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[22]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[23]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[24]
+    PASS    0.025s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[25]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[26]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[27]
+    PASS    0.022s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[28]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[29]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[30]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[31]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[32]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[33]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[34]
+    PASS    0.024s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[35]
+    PASS    0.023s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[36]
+    PASS    0.024s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[37]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[38]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[39]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[40]
+    PASS    0.022s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[41]
+    PASS    0.028s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[42]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[43]
+    PASS    0.026s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[44]
+    PASS    0.022s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[45]
+    PASS    0.023s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[46]
+    PASS    0.029s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[47]
+    PASS    0.037s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[48]
+    PASS    0.027s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[49]
+    PASS    0.025s  sameManifestSentTwentyTimesAtOnceIsRegisteredOnce()[50]
+
+de.campusshop.dispatch.service.ShipmentQueryServiceTest  tests=9 failures=0 errors=0 skipped=0 time=0.089s
+    PASS    0.072s  deleteUnknownReferenceRemovesNothing
+    PASS    0.001s  findUnknownReferenceIsNotFound
+    PASS    0.006s  failedArchiveRemovalLeavesTheShipmentInPlace(CapturedOutput)
+    PASS    0.001s  deleteRemovesIndexEntryAndArchivedManifest
+    PASS    0.000s  manifestReturnsTheArchivedBytesUnchanged
+    PASS    0.001s  manifestMissingFromArchiveIsNotFound
+    PASS    0.001s  listByCarrierWithNoShipmentsIsEmpty
+    PASS    0.001s  findReturnsTheStoredShipment
+    PASS    0.001s  listByCarrierKeepsTheRepositoryOrder
+
+de.campusshop.dispatch.service.ShipmentRegistrationServiceTest  tests=6 failures=0 errors=0 skipped=0 time=0.119s
+    PASS    0.057s  duplicateManifestIsRejectedBeforeAnythingIsWritten
+    PASS    0.009s  cleanupFailureIsAttachedToTheOriginalError
+    PASS    0.006s  failedIndexWriteRemovesTheArchivedManifest
+    PASS    0.008s  unknownTariffLeavesTheParcelUnrated
+    PASS    0.012s  unratedParcelIsLoggedWithItsNumberAndCode(CapturedOutput)
+    PASS    0.020s  registersArchivesAndIndexesAShipment
+
+TOTAL tests=116 failures=0 errors=0 skipped=0

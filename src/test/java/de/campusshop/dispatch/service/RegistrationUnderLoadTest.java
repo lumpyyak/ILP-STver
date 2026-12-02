@@ -27,6 +27,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.junit.jupiter.api.RepeatedTest;
+
+
 /**
  * Registration under load, using the real service with the in-memory stores:
  * R12 duplicates arriving at the same moment (TC12.1, TC12.2) and
@@ -45,7 +48,7 @@ class RegistrationUnderLoadTest {
 
     // ---------- R12: duplicates at the same moment ----------
 
-    @Test
+    @RepeatedTest(50)   // TC12.1 repeated: 0 failures in 50 runs means the race rate is below about 6%
     void sameManifestSentTwentyTimesAtOnceIsRegisteredOnce() throws InterruptedException {   // TC12.1
         ShipmentRegistrationService service = serviceWith(slowButWorkingTariffs());
         List<DispatchManifest> sameManifest = new ArrayList<>();
@@ -154,4 +157,6 @@ class RegistrationUnderLoadTest {
             Thread.currentThread().interrupt();
         }
     }
+
+
 }
