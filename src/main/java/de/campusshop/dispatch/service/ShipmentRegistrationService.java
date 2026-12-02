@@ -25,7 +25,13 @@ import de.campusshop.dispatch.model.Tariff;
 import java.math.BigDecimal;
 import java.util.Objects;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Registers a validated manifest. Dependencies are wired for you through constructor injection.
@@ -49,6 +55,13 @@ public class ShipmentRegistrationService {
     /** One lock per manifest number, so identical manifests are registered one at a time (R12). */
     private final ConcurrentHashMap<String, Object> manifestLocks = new ConcurrentHashMap<>();
 
+    /** Threads for looking up tariffs in parallel (R13). Daemon threads, so they never stop the app shutting down. */
+    private final ExecutorService tariffLookups = Executors.newFixedThreadPool(10, task -> {
+        Thread thread = new Thread(task, "tariff-lookup");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     public ShipmentRegistrationService(ShipmentRepository shipments, ManifestArchive archive, TariffClient tariffClient,
                                        ChargeCalculator calculator, ManifestMapper mapper, Clock clock) {
         this.shipments = shipments;
@@ -70,9 +83,7 @@ public class ShipmentRegistrationService {
         }
     }
 
-
-
-    public ShipmentRecord registerUnlocked(DispatchManifest manifest, byte[] rawManifest) {
+    private ShipmentRecord registerUnlocked(DispatchManifest manifest, byte[] rawManifest) {
         String manifestNo = manifest.manifestNo();
         String carrierId = manifest.carrier().carrierId();
 
@@ -89,15 +100,26 @@ public class ShipmentRegistrationService {
         // 3. Archive the exact bytes received (keeps carrierInternalNotes)
         archive.archive(key, rawManifest);
 
-        // 4. Price every parcel, numbered from 1
-        List<RatedParcel> parcels = new ArrayList<>();
+        // 4. Price every parcel, numbered from 1. Each distinct tariff code is looked up once,
+        //    and all lookups run at the same time, so a slow tariff service costs one timeout
+        //    in total rather than one per parcel (R13).
+        long pricingStart = System.currentTimeMillis();
         List<ParcelDto> inbound = manifest.parcels();
+        Map<String, CompletableFuture<Optional<Tariff>>> lookups = new HashMap<>();
+        for (ParcelDto p : inbound) {
+            lookups.computeIfAbsent(p.tariffCode(),
+                    code -> CompletableFuture.supplyAsync(() -> tariffClient.findTariff(code), tariffLookups));
+        }
+
+        List<RatedParcel> parcels = new ArrayList<>();
         for (int i = 0; i < inbound.size(); i++) {
             ParcelDto p = inbound.get(i);
-            Tariff tariff = tariffClient.findTariff(p.tariffCode()).orElse(null);
+            Tariff tariff = lookups.get(p.tariffCode()).join().orElse(null);   // wait for this parcel's lookup
             BigDecimal charge = tariff == null ? null : calculator.charge(tariff, p.weightKg());
             parcels.add(new RatedParcel(i + 1, p.tariffCode(), p.weightKg(), tariff, charge));
         }
+        log.info("Priced {} parcels ({} distinct tariff codes) in {} ms",
+                inbound.size(), lookups.size(), System.currentTimeMillis() - pricingStart);
 
         // 5. Totals: only RATED charges count; parcelCount counts all of them
         BigDecimal totalCharge = parcels.stream()
