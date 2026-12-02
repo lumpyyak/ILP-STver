@@ -130,6 +130,10 @@
                     <targetTests>
                         <param>de.campusshop.dispatch.*Test</param>
                     </targetTests>
+                    <excludedClasses>
+                        <!-- in-memory stand-ins for S3/DynamoDB: test infrastructure, not production code -->
+                        <param>de.campusshop.dispatch.repository.InMemory*</param>
+                    </excludedClasses>
                     <excludedTestClasses>
                         <!-- starts the whole Spring context per mutant: far too slow -->
                         <param>de.campusshop.dispatch.controller.ShipmentApiIntegrationTest</param>
