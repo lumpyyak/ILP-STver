@@ -97,8 +97,7 @@ public class ShipmentRegistrationService {
         String shipmentRef = UUID.randomUUID().toString();
         String key = ManifestKeys.keyFor(carrierId, shipmentRef);
 
-        // 3. Archive the exact bytes received (keeps carrierInternalNotes)
-        archive.archive(key, rawManifest);
+
 
         // 4. Price every parcel, numbered from 1. Each distinct tariff code is looked up once,
         //    and all lookups run at the same time, so a slow tariff service costs one timeout
@@ -127,6 +126,10 @@ public class ShipmentRegistrationService {
                 .filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         int parcelCount = parcels.size();
+
+        // Archive the exact bytes received (keeps carrierInternalNotes). Done after pricing,
+        // so a pricing failure leaves nothing in S3 (review finding F1).
+        archive.archive(key, rawManifest);
 
         // 6. The item that goes into DynamoDB
         ShipmentItem item = new ShipmentItem(
