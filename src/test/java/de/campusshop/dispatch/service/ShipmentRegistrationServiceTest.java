@@ -182,5 +182,16 @@ class ShipmentRegistrationServiceTest {
                 .satisfies(e -> assertThat(e.getSuppressed()).containsExactly(s3Down));
     }
 
+    @Test
+    void failedPricingLeavesNothingInS3() {  // TC10.4, review finding F1
+        when(tariffClient.findTariff("TRF-1")).thenThrow(new IllegalStateException("unexpected tariff failure"));
+
+        assertThatThrownBy(() -> service.register(manifest(parcel("TRF-1", "2.5")), RAW))
+                .hasRootCauseInstanceOf(IllegalStateException.class);
+
+        verify(archive, never()).archive(anyString(), any());  // nothing left behind in S3
+        verify(shipments, never()).put(any());
+    }
+
 
 }
