@@ -147,6 +147,8 @@
                         <param>XML</param>
                     </outputFormats>
                     <timestampedReports>false</timestampedReports>
+                    <!-- CI gate (LO5): fail below the LO4 mutation-score target T3 -->
+                    <mutationThreshold>85</mutationThreshold>
                 </configuration>
             </plugin>
         </plugins>

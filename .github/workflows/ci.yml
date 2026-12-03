@@ -1,0 +1,66 @@
+# CI pipeline for LO5
+# Runs on every push and pull request. Three jobs:
+# 1. build-and-test : compile, run all 67 tests (unit + API), JaCoCo coverage report
+# 2. mutation : PIT mutation testing, with a mutation-score gate
+# 3. system-test : build the Docker image and run it against LocalStack and the real
+#                  tariff service (dry_run.sh), then check a manifest can be registered
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build, run the tests and make the coverage report
+        run: ./mvnw -B clean verify
+      - name: Keep the test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-and-coverage-reports
+          path: |
+            target/surefire-reports/
+            target/site/jacoco/
+
+  mutation:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Mutation testing (PIT)
+        run: ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage
+      - name: Keep the mutation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: target/pit-reports/
+
+  system-test:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run the service in Docker against LocalStack and the tariff service
+        run: |
+          chmod +x dry_run.sh mvnw
+          ./dry_run.sh --timeout 180
